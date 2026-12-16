@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数当てゲーム</title>
+<meta name="claude:search" content="コンピューターが選んだ1から100までの数字を当てる数当てゲーム。数字を入力すると、夜の森のフクロウが「もっと大きい」「もっと小さい」とヒントを出し、残りの範囲がバーで狭まっていく。ハイ・ロー、number guessing game とも呼ばれる遊び。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#0f3b3a;--sky2:#185350;--moon:#f6e7b0;--ink:#fdf8ea;--acc:#ff7a3d;--wood:#5a3a22;--card:#0b2c2b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+main{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1100px;margin:0 auto;padding:clamp(16px,4vw,48px) max(16px,4vw);gap:clamp(16px,4vw,48px);align-items:center}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;color:var(--moon)}
+.sub{margin:0 0 20px;opacity:.85}
+.scene{position:relative}
+.scene svg{width:100%;height:auto;display:block}
+.bubble{position:absolute;left:6%;top:4%;max-width:58%;background:var(--ink);color:#1b2b2a;border-radius:20px;padding:12px 18px;font-weight:800;font-size:clamp(18px,2.6vw,26px);line-height:1.25;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.bubble::after{content:"";position:absolute;right:-14px;bottom:18px;border:10px solid transparent;border-left:18px solid var(--ink)}
+.bubble.up{color:#c2410c}.bubble.down{color:#0e7490}.bubble.win{background:var(--acc);color:#fff}
+.bubble.win::after{border-left-color:var(--acc)}
+.panel{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,28px);box-shadow:inset 0 0 0 2px var(--sky2)}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 140px;font:inherit;font-size:28px;font-weight:800;text-align:center;padding:8px 12px;min-height:60px;border-radius:14px;border:3px solid var(--sky2);background:var(--sky);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+button{font:inherit;font-weight:800;font-size:18px;min-height:60px;padding:0 24px;border:0;border-radius:14px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #b8501f}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b8501f}
+button.ghost{background:transparent;color:var(--moon);box-shadow:inset 0 0 0 2px var(--moon);min-height:48px;font-size:16px}
+.msg{min-height:1.6em;margin:10px 0 0;color:var(--moon)}
+.range{margin:22px 0 6px}
+.rlab{display:flex;justify-content:space-between;font-size:14px;opacity:.85}
+.track{position:relative;height:22px;background:var(--sky);border-radius:11px;overflow:hidden;margin-top:6px}
+.fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffb26b,var(--acc));border-radius:11px;transition:left .35s,width .35s}
+.now{font-size:15px;margin-top:6px}
+.now b{color:var(--acc);font-size:20px}
+.stats{display:flex;gap:28px;margin:18px 0 8px;flex-wrap:wrap}
+.stats div{font-size:14px;opacity:.9}
+.stats b{display:block;font-size:34px;line-height:1;color:var(--moon)}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px;padding:0;list-style:none;min-height:34px}
+.hist li{padding:4px 12px;border-radius:999px;background:var(--sky);font-weight:800;font-size:15px}
+.hist .u{color:#ffb26b}.hist .d{color:#7dd3fc}.hist .w{background:var(--acc);color:#fff}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.scene{max-width:460px;margin:0 auto;width:100%}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}#owl{animation:none!important}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#owl{animation:bob 3s ease-in-out infinite}
+</style>
+</head>
+<body>
+<main>
+  <div class="scene">
+    <div class="bubble" id="bubble" aria-live="polite">1〜100の数字を<br>思い浮かべたよ！</div>
+    <svg viewBox="0 0 400 420" role="img" aria-label="夜の森の枝にとまったフクロウ">
+      <circle cx="320" cy="70" r="42" fill="#f6e7b0"/>
+      <circle cx="306" cy="60" r="7" fill="#e9d48f"/><circle cx="330" cy="88" r="5" fill="#e9d48f"/>
+      <g fill="#fdf8ea"><circle cx="60" cy="150" r="2"/><circle cx="250" cy="30" r="2"/><circle cx="380" cy="160" r="1.5"/><circle cx="200" cy="120" r="1.5"/></g>
+      <path d="M0 330 Q80 280 160 320 T400 300 V420 H0Z" fill="#185350"/>
+      <path d="M0 370 Q120 330 240 365 T400 350 V420 H0Z" fill="#0b2c2b"/>
+      <path d="M10 300 C120 290 260 300 400 270 L400 288 C260 318 120 312 10 318Z" fill="#5a3a22"/>
+      <path d="M10 300 C120 290 260 300 400 270 L400 276 C260 304 120 296 10 306Z" fill="#7a5233"/>
+      <path d="M300 290 q20 -30 50 -28 q-20 10 -30 30z" fill="#3f7d4f"/>
+      <g id="owl">
+        <ellipse cx="230" cy="302" rx="60" ry="8" fill="#000" opacity=".25"/>
+        <path d="M170 200 Q170 140 230 140 Q290 140 290 200 L290 250 Q290 300 230 300 Q170 300 170 250Z" fill="#9a6a3f"/>
+        <path d="M230 140 Q290 140 290 200 L290 250 Q290 300 230 300Z" fill="#7d5330"/>
+        <path d="M172 150 L185 118 L205 145Z" fill="#7d5330"/><path d="M288 150 L275 118 L255 145Z" fill="#5f3e22"/>
+        <ellipse cx="230" cy="250" rx="38" ry="44" fill="#e8c99a"/>
+        <g fill="#b8895a"><path d="M212 236 q6 6 12 0"/><path d="M236 236 q6 6 12 0"/><path d="M222 256 q6 6 12 0"/><path d="M212 274 q6 6 12 0"/><path d="M236 274 q6 6 12 0"/></g>
+        <circle cx="205" cy="190" r="28" fill="#fdf8ea"/><circle cx="255" cy="190" r="28" fill="#fdf8ea"/>
+        <circle id="pl" cx="207" cy="192" r="14" fill="#1b2b2a"/><circle id="pr" cx="257" cy="192" r="14" fill="#1b2b2a"/>
+        <circle cx="212" cy="186" r="4" fill="#fff"/><circle cx="262" cy="186" r="4" fill="#fff"/>
+        <path d="M222 210 L238 210 L230 226Z" fill="#ff7a3d"/>
+        <path d="M200 300 l-6 10 M210 300 l0 12 M220 300 l6 10 M240 300 l-6 10 M250 300 l0 12 M260 300 l6 10" stroke="#ff7a3d" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <section class="panel">
+    <h1>数当てゲーム</h1>
+    <p class="sub">フクロウが選んだ数字を当ててね。</p>
+    <form id="f">
+      <input id="g" type="number" inputmode="numeric" min="1" max="100" placeholder="1〜100" autocomplete="off" aria-label="予想する数字">
+      <button id="go" type="submit">予想する</button>
+    </form>
+    <p class="msg" id="msg"></p>
+
+    <div class="range">
+      <div class="rlab"><span>1</span><span>残りの範囲</span><span>100</span></div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="now">答えは <b id="lo">1</b> 〜 <b id="hi">100</b> のどれか</div>
+    </div>
+
+    <div class="stats">
+      <div><b id="tries">0</b>回目</div>
+      <div><b id="best">–</b>ベスト記録</div>
+    </div>
+    <ul class="hist" id="hist" aria-label="これまでの予想"></ul>
+    <button class="ghost" id="reset" type="button">新しいゲーム</button>
+  </section>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let st;
+  const fresh = () => ({ans: Math.floor(Math.random()*100)+1, lo:1, hi:100, hist:[], done:false});
+
+  let best = null;
+  try { best = Number(localStorage.getItem('ng-best')) || null; } catch(e) {}
+
+  const say = (text, cls) => { const b=$('bubble'); b.innerHTML=text; b.className='bubble '+(cls||''); };
+  const look = dir => { const dx = dir==='up'?0:0, dy = dir==='up'?-6:dir==='down'?6:2; ['pl','pr'].forEach((id,i)=>{ $(id).setAttribute('cx', (i?257:207)+dx); $(id).setAttribute('cy', 192+dy); }); };
+
+  function render(){
+    $('lo').textContent = st.lo; $('hi').textContent = st.hi;
+    $('fill').style.left = (st.lo-1)+'%';
+    $('fill').style.width = (st.hi-st.lo+1)+'%';
+    $('tries').textContent = st.hist.length;
+    $('best').textContent = best ?? '–';
+    $('hist').innerHTML = st.hist.map(h => `<li class="${h.r}">${h.n}${h.r==='u'?' ↑':h.r==='d'?' ↓':' ★'}</li>`).join('');
+    $('g').disabled = $('go').disabled = st.done;
+  }
+
+  function guess(e){
+    e.preventDefault();
+    if (st.done) return;
+    const raw = $('g').value.trim();
+    const n = Number(raw);
+    if (raw === '' || !Number.isInteger(n) || n < 1 || n > 100) {
+      $('msg').textContent = '1から100までの整数を入力してね。';
+      return;
+    }
+    $('msg').textContent = '';
+    if (n < st.ans) {
+      st.hist.push({n, r:'u'}); st.lo = Math.max(st.lo, n+1);
+      say(`${n} より<br>もっと大きい！`, 'up'); look('up');
+    } else if (n > st.ans) {
+      st.hist.push({n, r:'d'}); st.hi = Math.min(st.hi, n-1);
+      say(`${n} より<br>もっと小さい！`, 'down'); look('down');
+    } else {
+      st.hist.push({n, r:'w'}); st.lo = st.hi = n; st.done = true;
+      const t = st.hist.length;
+      let extra = '';
+      if (best === null || t < best) { best = t; extra = '<br>ベスト記録更新！'; try{localStorage.setItem('ng-best', t);}catch(e){} }
+      say(`正解！ ${n} だよ<br>${t}回で当たり！${extra}`, 'win'); look();
+      $('msg').textContent = '「新しいゲーム」でもう一度遊べます。';
+    }
+    $('g').value = '';
+    render();
+    if (!st.done) $('g').focus();
+  }
+
+  function start(data){
+    st = (data && data.ans) ? data : fresh();
+    if (st.done) say(`正解は ${st.ans}！<br>もう一度どう？`, 'win');
+    render();
+  }
+  function reset(){
+    st = fresh(); look();
+    say('新しい数字を<br>思い浮かべたよ！');
+    $('msg').textContent = '';
+    render(); $('g').focus();
+  }
+
+  $('f').addEventListener('submit', guess);
+  $('reset').addEventListener('click', reset);
+  window.claude?.hot?.snapshot?.(() => st);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
